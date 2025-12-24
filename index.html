@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BAIBUABARN - Home Dining Terrace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #FDFBF0; color: #000000; }
+        .bg-green-primary { background-color: #2D5A27; }
+        .bg-brown-dark { background-color: #3E2723; }
+        .header-group { font-size: 1.8rem; font-weight: 800; border-bottom: 4px solid #6F4E37; margin-top: 2.5rem; margin-bottom: 1.2rem; color: #3E2723; text-transform: uppercase; }
+        .menu-item-text { color: #000000 !important; font-weight: 500; font-size: 1.1rem; }
+        .tab-content { display: none; }
+        .active-tab { display: block; }
+        .modal-overlay { background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); }
+        .opt-btn { border: 1px solid #ddd; padding: 10px; border-radius: 12px; font-size: 0.85rem; transition: all 0.2s; }
+        .opt-active { background-color: #2D5A27; color: white; border-color: #2D5A27; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <header class="bg-green-primary text-white p-6 sticky top-0 z-50 text-center shadow-lg">
+        <h1 class="text-3xl font-black tracking-tighter">BAIBUABARN</h1>
+        <p class="text-[10px] tracking-[0.3em] uppercase opacity-90">home dining terrace</p>
+    </header>
+
+    <div class="bg-brown-dark p-3 sticky top-[92px] z-50 shadow-md">
+        <div class="max-w-md mx-auto flex items-center gap-3 text-white">
+            <label class="font-bold">โต๊ะ:</label>
+            <input type="number" id="table-no" class="w-16 h-9 rounded-lg text-black text-center font-bold outline-none" placeholder="0">
+            <div class="relative flex-1">
+                <input type="text" id="search-input" onkeyup="searchMenu()" class="w-full h-9 pl-9 pr-3 rounded-lg text-black text-sm outline-none" placeholder="ค้นหาเมนู...">
+                <svg class="w-4 h-4 absolute left-3 top-2.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bg-white shadow-sm overflow-x-auto whitespace-nowrap sticky top-[152px] z-40 border-b border-gray-200">
+        <div class="flex p-3 gap-2" id="tab-nav"></div>
+    </nav>
+
+    <main class="p-5 max-w-md mx-auto" id="menu-container"></main>
+
+    <div id="modal" class="modal-overlay fixed inset-0 hidden z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 id="m-name" class="text-xl font-black mb-4 border-b pb-2"></h3>
+            
+            <div class="mb-4 flex justify-between items-center bg-gray-50 p-3 rounded-2xl">
+                <span class="font-bold">จำนวน</span>
+                <div class="flex items-center gap-4">
+                    <button onclick="mQty(-1)" class="w-10 h-10 bg-white border rounded-full font-bold">-</button>
+                    <span id="m-qty" class="text-xl font-bold">1</span>
+                    <button onclick="mQty(1)" class="w-10 h-10 bg-white border rounded-full font-bold">+</button>
+                </div>
+            </div>
+
+            <div id="options-area" class="space-y-4">
+                <div id="spice-box">
+                    <p class="font-bold mb-2">ระดับความเผ็ด</p>
+                    <div class="grid grid-cols-2 gap-2" id="spice-opts"></div>
+                </div>
+                <div id="soup-box" class="hidden">
+                    <p class="font-bold mb-2">ประเภทน้ำซุป</p>
+                    <div class="grid grid-cols-2 gap-2" id="soup-opts"></div>
+                </div>
+                <div id="egg-box" class="hidden">
+                    <p class="font-bold mb-2">เพิ่มไข่ (+)</p>
+                    <div class="grid grid-cols-2 gap-2" id="egg-opts"></div>
+                </div>
+                <div id="sweet-box" class="hidden">
+                    <p class="font-bold mb-2">ระดับความหวาน</p>
+                    <div class="grid grid-cols-2 gap-2" id="sweet-opts"></div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <p class="font-bold mb-2 text-gray-700">โน้ตพิเศษ (รายเมนู)</p>
+                <textarea id="m-note" class="w-full border p-3 rounded-xl text-sm bg-gray-50" rows="2" placeholder="เช่น ไม่ใส่ถั่ว, ไม่ชูรส..."></textarea>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeM()" class="flex-1 py-3 font-bold text-gray-400">ยกเลิก</button>
+                <button id="modal-confirm-btn" onclick="add()" class="flex-1 py-3 bg-green-primary text-white rounded-xl font-bold shadow-lg">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cart-btn" class="fixed bottom-6 left-4 right-4 bg-brown-dark text-white p-4 rounded-2xl flex justify-between items-center shadow-2xl z-50 hidden" onclick="showPage(16)">
+        <div class="flex items-center gap-3">
+            <div class="bg-white text-brown-dark w-9 h-9 rounded-full flex items-center justify-center font-black" id="cart-num">0</div>
+            <span class="font-bold">ดูรายการที่เลือกไว้</span>
+        </div>
+        <div class="bg-green-600 px-3 py-1 rounded-lg text-xs font-bold animate-pulse">ตรวจสอบออเดอร์</div>
+    </div>
+
+    <script>
+        const menuData = [
+            { id: 1, name: "Recommended 🌟", items: ["ข้าวกะเพราหมูสับไข่ข้น", "ชุดน้ำพริกยำกุ้งสดกับผัก", "เต้าหู้ไข่ลูกเขย", "ต้มกระดูกหมูใบชะมวง"] },
+            { id: 2, name: "จานเดียว/กะเพรา", items: ["ข้าวสวย(จาน)", "ข้าวสวย(โถ)", "ข้าวเหนียว", "{H}กะเพรา", "ข้าวกะเพราเต้าหู้ไข่หมูสับไข่ข้น", "ข้าวกะเพราหมูสับ🐷", "ข้าวกะเพราหมูชิ้น🐷", "ข้าวกะเพราไก่สับ🐔", "ข้าวกะเพราไก่ชิ้น🐔", "ข้าวกะเพราหมูกรอบ🐽", "ข้าวกะเพราเห็ด🍄‍🟫", "ข้าวกะเพรากุ้ง🦐", "ข้าวกะเพราปลาหมึก🦑", "ข้าวกะเพราคอหมูย่าง🐽", "ข้าวกะเพราปลากะพงทอด", "{H}กระเทียม🧄", "ข้าวหมูกระเทียม🐷", "ข้าวไก่กระเทียม🐔", "ข้าวกุ้งกระเทียม 🦐", "ข้าวปลาหมึกกระเทียม 🦑", "ข้าวหมูสามชั้นกระเทียม🐽", "ข้าวปลากะพงทอดกระเทียม🐟", "ข้าวกุ้งราดซอสสามรส 🦐", "ข้าวปลาหมึกราดซอสสามรส🦑", "ข้าวปลากะพงทอดซอสสามรส 🐟"] },
+            { id: 3, name: "จานเดียว/คั่ว", items: ["ข้าวผัดไข่ 🥚", "ข้าวผัดหมู🐷", "ข้าวผัดไก่ 🐔", "ข้าวผัดกุ้ง🦐", "ข้าวผัดปลาหมึก🦑", "ข้าวผัดปลากะพงทอด🐟", "ข้าวผัดคอหมูย่างน้ำจิ้มแจ่ว🐽", "ข้าวผัดกุนเชียง", "{H}คั่วพริกกระเทียม", "ข้าวหมูคั่วพริกกระเทียม🐷", "ข้าวไก่คั่วพริกกระเทียม🐔", "ข้าวกุ้งคั่วพริกกระเทียม 🦐", "ข้าวปลาหมึกคั่วพริกกระเทียม 🦑", "ข้าวปลากะพงทอดคั่วพริกกระเทียม 🐟"] },
+            { id: 4, name: "จานเดียว/พริกแกง", items: ["ข้าวคะน้าหมูกรอบ", "ข้าวคะน้าหมูกรอบไข่ดาว", "ข้าวผัดพริกแกงหมูกรอบ", "ข้าวผัดพริแกงกุ้ง", "ข้าวผัดพริกแกงปลาหมึก", "ข้าวผัดพริกแกงปลากะพงทอด", "ข้าวผัดพริกแกงหมูไข่ดาว", "ข้าวผัดพริกแกงไก่ไข่ดาว", "ข้าวผักบุ้งหมูกรอบ", "{H}ข้าวไข่เจียว", "ข้าวไข่เจียวหมูสับ", "ข้าวไข่เจียวไก่สับ", "ข้าวไข่เจียวกุ้งสับ", "ข้าวไข่เจียว"] },
+            { id: 5, name: "อาหารชุด SET", items: ["ชุดข้าวไข่เจียวหมูสับ กับต้มยำกุ้ง", "ชุดข้าวราดปลากะพงทอดสามรส กับแกงจืดเต้าหู้ไข่หมูสับ", "ชุดสำตำไทย กับไก่ทอด", "ชุดข้าวราดปลากะพงทอดกระเทียม กับน้ำพริกยำกุ้งสดและผัก"] },
+            { id: 6, name: "เมนูเส้น", items: ["{H}ผัดไท", "ผัดไทผัก", "ผัดไทหมู", "ผัดไทไก่", "ผัดไทกุ้งสด", "ผัดไทปลาหมึก", "ผัดไททะเล", "ผัดซีอิ้ว", "ผัดขี้เมา", "มาม่าผัด", "{H}สุกกี้", "สุกกี้น้ำหมู", "สุกกี้น้ำไก่", "สุกกี้แห้งหมู", "สุกกี้แห้งไก่", "{H}สปาเก็ตตี้", "สปาเก็ตตี้ผัดซอสมะเขือเทศ", "สปาเก็ตตี้ผัดกระเทียมและพริกแห้ง", "สปาเก็ตตี้ผัดขี้เมาผัก", "สปาเก็ตตี้ผัดขี้เมาหมู", "สปาเก็ตตี้ผัดขี้เมาไก่", "สปาเก็ตตี้ผัดขี้เมากุ้ง", "สปาเก็ตตี้ผัดขี้เมาปลาหมึก", "สปาเก็ตตี้ผัดขี้เมาทะเล", "สปาเก็ตตี้คาโบนาล่าและเบคอนทอดกรอบ"] },
+            { id: 7, name: "ต้มยำ/ซุป", items: ["{H}แกงจืด", "แกงจืดตำลึงหมูสับ", "แกงจืดตำลึงเต้าหู้ไข่หมูสับ", "แกงจืดไข่น้ำ/ไข่เจียวน้ำ", "แกงจืดเต้าหู้ไข่หมูสับ","{H}ต้มยำ", "ต้มยำกุ้ง", "ต้มยำไก่", "ต้มยำทะเล", "ต้มแซ่บกระดูกหมูอ่อน", "ต้มกระทิผักกูดกุ้งสด", "หมึกแซ่บต้มตะไคร้", "ต้มข่าไก่", "ต้มข่าทะเล"] },
+            { id: 8, name: "ของทานเล่น", items: ["หมูทอด", "ไส้กรอกอีสาน", "เกี๊ยวซ่าหมู", "ทอดมันกุ้ง", "เฟรนซ์ฟราย", "นักเก็ตไก่", "ปีกไก่ทอด", "เอ็นไก่ทอด", "ปีกไก่อบสไปซี่", "คอหมูย่าง", "{H}ชุดแป้งทอด", "กุ้งชุบแป้งทอด", "ปลาหมึกชุบแป้งทอด", "เห็ดหิมะชุบแป้งทอด", "กุนเชียงทอด", "หมูยอทอด"] },
+            { id: 9, name: "กับข้าว/ผัด", items: ["หมูสามชั้นคั่วพริกเกลือ", "หมูคั่วพริกกระเทียม", "ไก่คั่วพริกกระเทียม", "ทะเลคั่วพริกกระเทียม","เต้าหู้ไข่คั่วพริกกระเทียม", "{H}ไข่เจียว", "ไข่เจียว", "ไข่ลูกเขย", "ไข่เจียวหมูสับ", "ไข่เจียวไก่สับ", "ไข่เจียวกุ้งสับ", "{H}ผัดกะเพรา", "ผัดกะเพราหมูชิ้น", "ผัดกะเพราไก่ชิ้น", "ผัดกะเพราหมูสับ", "ผัดกะเพราไก่สับ", "ผัดกะเพราทะเล", "ผัดกะเพราเต้าหู้ไข่หมูสับ", "{H}ผัดผัก", "ผัดผักน้ำมันหอยผักบุ่ง", "ผัดผักน้ำมันหอยเต้าหู้ถั่วงอก", "ผัดผักน้ำมันหอยผักกาดขาว", "ผัดใบตำลึงใส่ไข่", "ผัดกะหล่ำปีน้ำปลา", "กุ้งทอดราดซอสมะขาม", "กุ้งทอดราดซอสสามรส", "ปลากะพงทอดราดซอสมะขาม", "ปลากะพงทอดราดซอสสามรส", "{H}ผัดกระเทียม", "หมูผัดกระเทียม", "ไก่ผัดกระเทียม", "ทะเลผัดกระเทียม", "ตับทอดกระเทียม", "{H}ผัดเครื่องแกง", "ผัดเครื่องแกงหมู", "ผัดเครื่องแกงไก่", "ผัดเครื่องแกงหมูกรอบ", "ผัดเครื่องแกงทะเล"] },
+            { id: 10, name: "ลาบ/ยำ/ตำ", items: ["{H}ลาบ", "ลาบหมู", "ลาบไก่", "ลาบหมูกรอบ", "ลาบเห็ด", "ตับหวาน", "น้ำตกคอหมูย่าง", "{H}ยำ", "ยำมาม่าหมูสับ", "ยำมาม่าไก่สับ", "ยำมาม่าทะเล", "ยำวุ้นเส้นทะเล", "ยำวุ้นเส้นกุ้งสด", "ยำวุ้นเส้นหมูสับ", "ยำวุ้นเส้นไก่สับ", "ยำผักกูดหมูสับกุ้งสด", "ยำกุ้งสด", "ยำกุ้งดิบ", "ยำคอหมูย่าง", "ยำหมูยอ", "ยำกุนเชียง", "ยำไข่ดาว", "{H}ส้มตำ", "ส้มตำไทย", "ส้มตำไทยไข่เค็ม", "ตำทะเล", "ส้มตำปูปลาร้า", "ตำมะเขือเทศ"] },
+            { id: 11, name: "ลวกจิ้ม", items: ["ปลากะพงลวกจิ้ม", "หมูมะนาว", "ไก่มะนาว", "หมูยอลวกจิ้ม", "กุ้งแช่น้ำปลา", "ทะเลลวกจิ้ม"] },
+            { id: 12, name: "น้ำ/ดื่ม", items: ["มัจฉะลาเต้🍵", "ชาเขียวนมเย็น🧊", "ชาดำเย็น🧊", "ชาไทยเย็น 🧊", "ชามะนาวเย็น🧊", "โกโก้เย็น🧊", "คาราเมลนมสดเย็น🧊", "นมชมพูเย็น🧊", "นมอัญชัน🧊", "โอเลี้ยง", "กาแฟโบราณ", "ชาร้อน☕️", "กาแฟอเมริกาโน่น", "น้ำขิงร้อน", "น้ำขิงเย็น", "{H}น้ำตู้", "น้ำเปล่า(ขวดเล็ก)", "น้ำเปล่า(ขวดใหญ่)", "น้ำอัดลม(โคล่า)", "น้ำอัดลม(แดง)", "น้ำอัดลม(เขียว)", "สไปร์ท", "โซดา", "น้ำตาลสด", "น้ำอ้อยต้ม", "โออิชิกรีนที"] },
+            { id: 13, name: "โซดา", items: ["น้ำผึ้งมะนาวโซดา", "อัญชันมะนาวโซดา", "แดงมะนาวโซดา", "เขียวมะนาวโซดา", "มัจฉะมะนาวโซดา", "ลิ้นจี่โซดา", "สตอเบอรี่โซดา", "น้ำกระเจี๊ยบโซดา", "ส้มโซดา", "โซดา"] },
+            { id: 14, name: "เบียร์", items: ["เบียร์สิงห์(เล็ก)", "เบียร์สิงห์(ใหญ่)", "เบียร์ลีโอ(กระป๋อง)", "เบียร์ลีโอ(ขวด)", "เบียร์ช้าง", "เบียร์ไฮเนเกน"] },
+            { id: 15, name: "น้ำปั่น", items: ["แตงโมปั่น", "กล้วยปั่น", "ส้มปั่น", "มะนาวปั่น", "เสาวรสปั่น", "สตอเบอรี่ปั่น"] }
+        ];
+
+        let cart = [];
+        let cur = {};
+        let editingIndex = -1;
+
+        function init() {
+            const nav = document.getElementById('tab-nav');
+            const cont = document.getElementById('menu-container');
+            menuData.forEach((cat, idx) => {
+                const btn = document.createElement('button');
+                btn.innerText = cat.name; btn.id = `btn-${cat.id}`;
+                btn.className = `px-4 py-2 rounded-full text-sm font-bold ${idx===0?'bg-green-primary text-white':'bg-white text-gray-500 border border-gray-200'}`;
+                btn.onclick = () => showPage(cat.id);
+                nav.appendChild(btn);
+
+                const div = document.createElement('div');
+                div.id = `page-${cat.id}`; div.className = `tab-content ${idx===0?'active-tab':''}`;
+                let inner = ``;
+                cat.items.forEach(item => {
+                    if(item.startsWith("{H}")) { inner += `<div class="header-group">${item.replace("{H}","")}</div>`; }
+                    else { inner += `<div class="bg-white p-4 mb-3 rounded-2xl flex justify-between items-center shadow-sm border border-gray-100 item-card" data-name="${item}" onclick="openM('${item}', ${cat.id})"><span class="menu-item-text">${item}</span><div class="bg-green-50 text-green-700 p-2 rounded-full">+</div></div>`; }
+                });
+                div.innerHTML = inner; cont.appendChild(div);
+            });
+            renderSumPage();
+        }
+
+        function openM(name, pid, editIdx = -1) {
+            editingIndex = editIdx;
+            if(editIdx > -1) {
+                cur = { ...cart[editIdx] };
+            } else {
+                cur = { name, qty: 1, spice: "เผ็ดปกติ", soup: "น้ำข้น", egg: "ไม่เพิ่มไข่", sweet: "หวานปกติ", note: "", pid };
+            }
+
+            document.getElementById('m-name').innerText = name;
+            document.getElementById('m-qty').innerText = cur.qty;
+            document.getElementById('m-note').value = cur.note;
+            document.getElementById('modal-confirm-btn').innerText = editIdx > -1 ? "บันทึกการแก้ไข" : "ยืนยัน";
+
+            // Logic Spice
+            const noSpice = ["ข้าวสวย", "ข้าวเหนียว", "ไข่เจียว", "แกงจืด", "น้ำ", "เบียร์", "ทานเล่น", "หมูทอด", "ไส้กรอก", "เฟรนซ์ฟราย"];
+            const isNoSpice = noSpice.some(s => name.includes(s)) || cur.pid >= 12;
+            document.getElementById('spice-box').style.display = isNoSpice ? 'none' : 'block';
+            document.getElementById('spice-opts').innerHTML = ["ไม่เผ็ด", "เผ็ดน้อย", "เผ็ดปกติ", "เผ็ดมาก"].map(s => 
+                `<button onclick="setO('spice','${s}')" class="opt-btn spice-btn ${s===cur.spice?'opt-active':''}">${s}</button>`).join('');
+
+            // Logic Soup
+            const isSoup = name.includes("ต้มยำ");
+            document.getElementById('soup-box').style.display = isSoup ? 'block' : 'none';
+            document.getElementById('soup-opts').innerHTML = ["น้ำข้น", "น้ำใส"].map(s => 
+                `<button onclick="setO('soup','${s}')" class="opt-btn soup-btn ${s===cur.soup?'opt-active':''}">${s}</button>`).join('');
+
+            // Logic Egg
+            const riceMenu = ["กะเพรา", "กระเทียม", "ซอสสามรส", "คั่วพริก", "พริกแกง"];
+            const isRice = riceMenu.some(s => name.includes(s)) && !name.includes("ชุด");
+            document.getElementById('egg-box').style.display = isRice ? 'block' : 'none';
+            document.getElementById('egg-opts').innerHTML = ["ไม่เพิ่มไข่", "ไข่ดาว", "ไข่เจียว", "ไข่ข้น", "ไข่ต้ม"].map(s => 
+                `<button onclick="setO('egg','${s}')" class="opt-btn egg-btn ${s===cur.egg?'opt-active':''}">${s}</button>`).join('');
+
+            // Logic Sweet
+            const isSweet = (cur.pid === 12 || cur.pid === 13 || cur.pid === 15) && !name.includes("น้ำเปล่า") && !name.includes("เบียร์");
+            document.getElementById('sweet-box').style.display = isSweet ? 'block' : 'none';
+            document.getElementById('sweet-opts').innerHTML = ["ไม่หวาน", "หวานน้อย", "หวานปกติ", "หวานมาก"].map(s => 
+                `<button onclick="setO('sweet','${s}')" class="opt-btn sweet-btn ${s===cur.sweet?'opt-active':''}">${s}</button>`).join('');
+
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function setO(type, val) {
+            cur[type] = val;
+            document.querySelectorAll(`.${type}-btn`).forEach(b => {
+                b.classList.remove('opt-active');
+                if(b.innerText === val) b.classList.add('opt-active');
+            });
+        }
+
+        function mQty(v) { cur.qty = Math.max(1, cur.qty + v); document.getElementById('m-qty').innerText = cur.qty; }
+
+        function add() {
+            cur.note = document.getElementById('m-note').value;
+            if(editingIndex > -1) {
+                cart[editingIndex] = {...cur};
+            } else {
+                cart.push({...cur});
+            }
+            updateCartUI(); 
+            closeM();
+            if(editingIndex > -1) renderSum(); 
+            editingIndex = -1;
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-num').innerText = cart.length;
+            document.getElementById('cart-btn').classList.toggle('hidden', cart.length === 0);
+        }
+
+        function closeM() { document.getElementById('modal').classList.add('hidden'); editingIndex = -1; }
+
+        function showPage(id) {
+            document.querySelectorAll('.tab-content').forEach(p => p.classList.remove('active-tab'));
+            document.getElementById(`page-${id}`).classList.add('active-tab');
+            document.querySelectorAll('#tab-nav button').forEach(b => b.className = 'px-4 py-2 rounded-full text-sm font-bold bg-white text-gray-500 border border-gray-200');
+            if(document.getElementById(`btn-${id}`)) document.getElementById(`btn-${id}`).className = 'px-4 py-2 rounded-full text-sm font-bold bg-green-primary text-white';
+            if(id === 16) renderSum();
+            window.scrollTo(0,0);
+        }
+
+        function renderSumPage() {
+            const sum = document.createElement('div');
+            sum.id = 'page-16'; sum.className = 'tab-content';
+            sum.innerHTML = `
+                <h2 class="text-3xl font-black mb-6">รายการสั่งอาหาร</h2>
+                <div id="sum-list" class="space-y-4 mb-8"></div>
+                
+                <div class="bg-white p-5 rounded-3xl shadow-md mb-4">
+                    <p class="font-bold">โต๊ะที่:</p>
+                    <p id="confirm-table" class="text-2xl font-black text-green-700">-</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-3xl shadow-md mb-8">
+                    <p class="font-bold mb-2">รายละเอียดเพิ่มเติมถึงร้านค้า (ถ้ามี)</p>
+                    <textarea id="overall-note" class="w-full border p-3 rounded-xl text-sm bg-gray-50" rows="3" placeholder="เช่น ขอช้อนส้อมเพิ่ม, จ่ายเงินแยกใบ..."></textarea>
+                </div>
+
+                <button onclick="submitOrder()" class="w-full bg-green-primary text-white py-5 rounded-2xl font-black text-xl shadow-xl">ยืนยันและส่งรายการ</button>
+                <button onclick="showPage(1)" class="w-full text-gray-400 font-bold py-4">ย้อนกลับไปเลือกอาหารเพิ่ม</button>
+            `;
+            document.getElementById('menu-container').appendChild(sum);
+        }
+
+        function renderSum() {
+            const list = document.getElementById('sum-list');
+            document.getElementById('confirm-table').innerText = document.getElementById('table-no').value || "ระบุเลขโต๊ะด้านบน";
+            if(cart.length === 0) { list.innerHTML = `<p class="text-center py-10">ว่างเปล่า</p>`; return; }
+            list.innerHTML = cart.map((it, idx) => `
+                <div class="bg-white p-4 rounded-2xl shadow-sm border flex justify-between items-center">
+                    <div onclick="openM('${it.name}', ${it.pid}, ${idx})" class="flex-1 cursor-pointer">
+                        <div class="font-black text-lg">${it.name} <span class="text-green-700">x${it.qty}</span></div>
+                        <div class="text-[11px] text-gray-500 leading-tight">
+                            ${(it.pid < 12 && !["ข้าวสวย", "ข้าวเหนียว", "ไข่เจียว", "แกงจืด", "ทานเล่น", "หมูทอด", "ไส้กรอก", "เฟรนซ์ฟราย"].some(s => it.name.includes(s))) ? it.spice : ''}
+                            ${it.name.includes("ต้มยำ") ? ' | ' + it.soup : ''}
+                            ${it.egg !== "ไม่เพิ่มไข่" ? ' | ' + it.egg : ''}
+                            ${(it.pid >= 12 && !it.name.includes("น้ำเปล่า") && !it.name.includes("เบียร์")) ? ' | ' + it.sweet : ''}
+                            ${it.note ? ' | โน้ต: ' + it.note : ''}
+                        </div>
+                        <div class="text-[10px] text-blue-500 font-bold mt-1">คลิกเพื่อแก้ไข</div>
+                    </div>
+                    <button onclick="rem(${idx})" class="ml-4 bg-red-50 text-red-500 px-3 py-2 rounded-xl text-xs font-bold">ลบ</button>
+                </div>`).join('');
+        }
+
+        function rem(i) { if(confirm("ลบรายการนี้ใช่หรือไม่?")) { cart.splice(i, 1); updateCartUI(); renderSum(); } }
+
+        function submitOrder() {
+            const table = document.getElementById('table-no').value;
+            const overallNote = document.getElementById('overall-note').value;
+            
+            if(!table) { alert("กรุณาระบุหมายเลขโต๊ะ"); window.scrollTo(0,0); return; }
+            if(cart.length === 0) { alert("กรุณาเลือกอาหารก่อนส่ง"); return; }
+            
+            let orderText = `📍 ออเดอร์จากโต๊ะ: ${table}\n\n`;
+            cart.forEach((it, i) => {
+                orderText += `${i+1}. ${it.name} x${it.qty}\n`;
+                if(it.pid < 12 && !["ข้าวสวย", "ข้าวเหนียว", "ไข่เจียว", "แกงจืด", "ทานเล่น", "หมูทอด", "ไส้กรอก", "เฟรนซ์ฟราย"].some(s => it.name.includes(s))) orderText += ` - เผ็ด: ${it.spice}\n`;
+                if(it.name.includes("ต้มยำ")) orderText += ` - น้ำ: ${it.soup}\n`;
+                if(it.egg !== "ไม่เพิ่มไข่") orderText += ` - เพิ่ม: ${it.egg}\n`;
+                if(it.pid >= 12 && !it.name.includes("น้ำเปล่า") && !it.name.includes("เบียร์")) orderText += ` - หวาน: ${it.sweet}\n`;
+                if(it.note) orderText += ` - โน้ตเมนู: ${it.note}\n`;
+                orderText += `------------------\n`;
+            });
+
+            if(overallNote) {
+                orderText += `\n📝 รายละเอียดเพิ่มเติมถึงร้านค้า:\n${overallNote}\n`;
+                orderText += `------------------\n`;
+            }
+
+            const form = document.createElement("form");
+            form.method = "POST";
+            form.action = "https://formsubmit.co/baibuabarn@gmail.com";
+            const fields = { _subject: `ออเดอร์ใหม่ โต๊ะ ${table}`, message: orderText, _captcha: "false", _template: "box" };
+            for (const key in fields) {
+                const input = document.createElement("input");
+                input.type = "hidden"; input.name = key; input.value = fields[key];
+                form.appendChild(input);
+            }
+            document.body.appendChild(form); form.submit();
+        }
+
+        function searchMenu() {
+            let input = document.getElementById('search-input').value.toLowerCase();
+            document.querySelectorAll('.item-card').forEach(card => {
+                card.style.display = card.getAttribute('data-name').toLowerCase().includes(input) ? 'flex' : 'none';
+            });
+            document.querySelectorAll('.tab-content').forEach(p => p.classList.add('active-tab'));
+            if(input === "") showPage(1);
+        }
+
+        init();
+    </script>
+</body>
+</html>
